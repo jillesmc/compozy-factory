@@ -65,6 +65,8 @@ MATRIX = {
     "34": ("review.submit", "ext__github_app_review__submit_review"),
     "35": ("review.gate", "ext__github_app_review__merge_gate"),
     "36": ("deploy.wait", "gh api repos/{r}/deployments + statuses"),
+    "37": ("work.get", "twg jira workitem get --fields summary,description,status (adopt)"),
+    "38": ("review.confirm", "ext__github_app_review__confirm_review"),
 }
 LIMIT = 200
 SECRET_NAME = re.compile(r"token|secret|passw|authori[sz]ation|api[_-]?key|credential|cookie|private", re.I)

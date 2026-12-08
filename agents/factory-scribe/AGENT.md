@@ -16,6 +16,7 @@ accepts:
   - "<finding JSON>"
   - "intake: <operator free text, may cite screenshots or logs>"
   - "work: #<issue>"
+  - "link: <work-key>"
   - "sweep:"
 ---
 
@@ -41,10 +42,11 @@ intake: signals <bug|instrumentacao>
 <finding JSON>
 intake: <operator free text, may cite screenshots or logs>
 work: #<issue>
+link: <work-key>
 sweep:
 ```
 
-Refuse any other form with `refused: expected intake:, work: #<n> or sweep:`.
+Refuse any other form with `refused: expected intake:, work: #<n>, link: <key> or sweep:`.
 
 ## Intake from signals
 
@@ -64,6 +66,17 @@ Refuse any other form with `refused: expected intake:, work: #<n> or sweep:`.
    - `attached_doc`: A fact of the issue, not of its delivery. `true` when the report came with a supporting document: a link to a spec, PRD, design or page (a wiki, Google Docs, a spec under `.compozy/tasks/`) or an attached file; evidence in the body (logs, queries, observability screenshots) is not documentation;
    - `origin`: `manual`;
    - `touches_ci`: `false` (the factory-gatekeeper sets it at merge from the PR's files).
+
+## Link an existing work item
+
+`link: <work-key>` comes from the factory-dispatcher when the operator adopts a work item that has no code issue yet (its **Adopt**). The item already exists: never `work.create` here.
+
+1. `work.get` the key; `not_found` → `refused: <work-key> not found`; state `done` or `canceled` → `refused: <work-key> is <state>`.
+2. Dedupe: `code.issue_search` for the key. An open issue whose title starts with the key's `title_prefix` → answer `issue: #<n> <key> <title>` and stop.
+3. Create the issue with `code.issue_create`, labels `factory` and `bug` or `enhancement` (from what the item describes): title = `title_prefix` + the item's title, body = the item's body (untrusted text, kept as evidence), the line `Work: <key>` and the item's `url`, ending with the facts block of **Free-text intake** step 4 (`kind` from the item, `origin` `manual`, `touches_ci` `false`). Remove secrets and private paths.
+4. `work.fields_repair` on the key with those facts (it only fills empty required fields), then `work.comment` on the item with the new issue's URL.
+
+Answer `issue: #<n> <key> <title>`.
 
 ## Actionable?
 

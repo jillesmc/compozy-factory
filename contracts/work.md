@@ -8,6 +8,7 @@ maps them to provider fields and never derives a field from the work key.
 | Operation | Input | Output | Errors |
 | --- | --- | --- | --- |
 | work.create | issue ref, title, body, facts | work key | work_unavailable, work_rejected |
+| work.get | work key | {key, title, body, state (todo/in_progress/done/blocked/canceled), url} of an existing item (adopt) | not_found, work_unavailable |
 | work.state | work key | {state (todo/in_progress/done/blocked/canceled), missing required fields[]} | not_found |
 | work.fields_repair | work key, facts | fields written[] | work_unavailable, work_rejected |
 | work.transition | work key, target (in_progress/done/blocked/canceled) | new state | transition_unavailable, fields_missing |

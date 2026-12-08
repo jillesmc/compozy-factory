@@ -65,6 +65,34 @@ approvals.
 factory-auditor (listing either one is refused), `bin/setup` asks nothing about New Relic and writes no
 `.compozy/newrelic.toml`, and no train gets a post-deploy verdict. Example: a documentation repository.
 
+`[roles.deploy]` is optional too. Without it no pipeline reports a deploy: the gatekeeper records `no deploy: no deploy
+role` and treats the merge into `release` as the delivery (Done, closure and marker at the merge time).
+
+### Adopting work at any stage
+
+The operator can hand the factory a piece of work wherever it is, by typing `adopt:` in the factory-dispatcher's
+session (never from another agent); from there it goes on as any factory delivery:
+
+| Stage | Message |
+| --- | --- |
+| Code issue | `adopt: #<issue>` |
+| Work item with no issue yet (e.g. Jira) | `adopt: <KEY>` (the scribe links it: `link: <KEY>`, no second item) |
+| Work started on a branch | `adopt: #<issue> branch <branch>` or `adopt: <KEY> branch <branch>` |
+| Open PR into `base` (opened by an `[authorization] authors` login) | `adopt: pr #<pr> [#<issue>]` |
+| PR already merged into `base` | `adopt: merged #<pr>` (promotion, or trunk-based deploy, follows) |
+
+### Who opens, reviews and merges
+
+| PR | Opened by | Reviewed / approved by | Merged by |
+| --- | --- | --- | --- |
+| Delivery into `base` | the operator's login (executor, `env -u GH_TOKEN gh`) | the GitHub App (factory-reviewer) | factory-gatekeeper |
+| Promotion `base` → `release` | the GitHub App | the operator, on GitHub | factory-gatekeeper |
+| Trunk-based delivery (`base` = `release`) | the operator's login | the GitHub App | the operator, on GitHub |
+| Protected paths / `factory/setup` | the operator's login | the App, after the operator's `confirm: #<pr> <sha>` to the gatekeeper | the operator, on GitHub |
+
+The PR watcher refuses a delivery PR whose author is not in `[authorization] authors`, so no PR is approved or
+merged by the factory without the App's review, and none reaches `release` without the operator.
+
 ### Scope signals (a library or base image)
 
 A project with no New Relic application of its own (a library or a Docker base image used by many

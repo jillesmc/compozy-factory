@@ -95,10 +95,10 @@ def test_fr_ut_001_example_file_gives_each_role_its_provider(workspace):
 
 def test_fr_ut_002_missing_role_refuses_with_zero_cli_calls(fake, workspace, installed):
     text = toml_path(workspace).read_text()
-    toml_path(workspace).write_text(text[:text.index("[roles.deploy]")])
+    toml_path(workspace).write_text(text[:text.index("[roles.review]")])
     fake.log_path.write_text("")
     proc = attach(workspace, installed)
-    assert (proc.returncode, proc.stdout.strip()) == (1, "refused: factory.toml missing [roles.deploy] provider")
+    assert (proc.returncode, proc.stdout.strip()) == (1, "refused: factory.toml missing [roles.review] provider")
     assert fake.calls == []
 
 
@@ -1346,7 +1346,7 @@ def test_e2e001_review_maps_github_unavailable_to_review_unavailable():
     assert all("review_unavailable" in rows[op].split("|")[4] for op in ("review.context", "review.submit", "review.gate"))
     skill = (REPO / "skills" / "factory-review-github-app-review" / "SKILL.md").read_text()
     assert "`github_unavailable`" in skill and "the contract's `review_unavailable` (retryable)" in skill
-    assert "(`review.context`, `review.submit`, `review.gate`)" in skill
+    assert "(`review.context`, `review.submit`, `review.confirm`, `review.gate`)" in skill
 
 
 def test_e2e001_watcher_reads_checks_and_threads_on_every_wake():
