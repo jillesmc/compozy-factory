@@ -1,14 +1,15 @@
 {
-  "adapter_digest": "sha256:447101dac3362d130e7368897b70011113d4940582c56d60b3ac43cb778598b5",
+  "adapter_digest": "sha256:b84a0344dc67b2fa07b5079a14ccb1e9398582d42773620ab1b4ded2dbdef27e",
   "environment": {
     "extensions": {},
-    "factory_commit": "03171de2749f029ca0f299e5807ffb698dc02e2c",
-    "provider_site": "github.com/jillesmc/factory-conformance-sandbox"
+    "factory_commit": "4f27d0ad322163a5ec4603b6a9e168c674903980",
+    "provider_site": "github.com/madeiramadeirabr/monorepo-platform-reports"
   },
   "operations": {
     "work.comment": "pass",
     "work.create": "pass",
     "work.fields_repair": "pass",
+    "work.get": "pass",
     "work.key_format": "pass",
     "work.state": "pass",
     "work.train_close": "pass",
@@ -17,6 +18,6 @@
   "outcome": "pass",
   "provider": "github",
   "role": "work",
-  "timestamp": "2026-11-19T15:12:22Z",
+  "timestamp": "2026-12-08T22:03:42Z",
   "trace": "conformance/work-github.trace.jsonl"
 }

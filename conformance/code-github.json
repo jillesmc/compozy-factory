@@ -1,11 +1,11 @@
 {
-  "adapter_digest": "sha256:4bce471ef5738d4c670224e1945b167df3012d76f0f5d92b43814155359ecf91",
+  "adapter_digest": "sha256:b840e9afda76280094b5deb3c3969aa9b5ffefc06e0982ed66b88b6dea23151c",
   "environment": {
     "extensions": {
-      "github-app-review": "0.3.0"
+      "github-app-review": "0.4.0"
     },
-    "factory_commit": "37ebac2691635a45a256ea4c74d5292ab31cdac5",
-    "provider_site": "github.com/acme/acme-reports"
+    "factory_commit": "4f27d0ad322163a5ec4603b6a9e168c674903980",
+    "provider_site": "github.com/madeiramadeirabr/monorepo-platform-reports"
   },
   "operations": {
     "code.check_hygiene": "pass",
@@ -31,6 +31,6 @@
   "outcome": "pass",
   "provider": "github",
   "role": "code",
-  "timestamp": "2026-11-19T15:33:27Z",
+  "timestamp": "2026-12-08T22:03:09Z",
   "trace": "conformance/code-github.trace.jsonl"
 }
