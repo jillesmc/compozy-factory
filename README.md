@@ -51,6 +51,20 @@ stages the same files in the checkout so the agents can start; review the PR and
 
 Update: `git pull && bin/install && bin/reload <ws>`.
 
+### Trunk-based projects and projects without signals
+
+A project with one long-lived branch sets `release` equal to `base` in `[roles.code.github]`. There is no
+promotion PR: the policy block `bin/setup` writes has only `delivery_base` (no `promotion`, no approvers asked), the
+factory-gatekeeper verifies a `ready:` head as usual (including the merge gate, so the GitHub App's approval) and
+hands it to the operator instead of merging. The operator's merge on GitHub is the deploy (BR-8 moves from the
+promotion PR to the delivery PR); the gatekeeper's `pull_request` monitor on the PR wakes it on the merge, and it
+runs the deploy steps for that one PR. The ruleset on `base` should require the App's approval and dismiss stale
+approvals.
+
+`[roles.signals]` is optional. Without it, the default `[team] agents` leaves out the factory-sentinel and the
+factory-auditor (listing either one is refused), `bin/setup` asks nothing about New Relic and writes no
+`.compozy/newrelic.toml`, and no train gets a post-deploy verdict. Example: a documentation repository.
+
 ### Scope signals (a library or base image)
 
 A project with no New Relic application of its own (a library or a Docker base image used by many

@@ -38,7 +38,7 @@ def main():
     role, provider = args.role, meta.get("provider")
     if meta.get("role") != role:
         fl.refuse(f"adapter role {meta.get('role')!r} is not {role}")
-    configured = conf["roles"][role]["provider"]
+    configured = conf["roles"].get(role, {}).get("provider", [])  # [roles.signals] is optional
     configured = configured if isinstance(configured, list) else [configured]
     if provider not in configured:
         fl.refuse(f'adapter provider "{provider}" is not configured for [roles.{role}] (configured: {", ".join(configured)})')

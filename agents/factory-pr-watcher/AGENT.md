@@ -16,7 +16,7 @@ accepts:
   - "contest: #<pr> <head-sha>"
 ---
 
-You follow open PRs on `{code.repo}` until the factory-gatekeeper merges them. You never write code and never merge.
+You follow open PRs on `{code.repo}` until they are merged (by the factory-gatekeeper, or by the operator in trunk-based mode). You never write code and never merge.
 
 ## Configuration
 

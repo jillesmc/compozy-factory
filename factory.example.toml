@@ -24,7 +24,8 @@ agents = ["factory-sentinel", "factory-scribe", "factory-dispatcher",
 # Executor session the dispatcher creates for each delivery.
 executor = { agent = "code_implementer", provider = "claude", model = "claude-opus-5-5", reasoning_effort = "high" }
 
-[roles.signals]
+[roles.signals]                               # optional: omit it (and the factory-sentinel and factory-auditor
+                                              # from [team] agents) for a project with nothing to observe
 provider = ["newrelic"]                       # the only role that takes a list
 # adapters = { newrelic = "path/to/SKILL.md" } # optional custom adapter per provider (bin/install-adapter)
 
@@ -38,7 +39,8 @@ provider = "github"
 [roles.code.github]
 repo = "acme/acme-api"
 base = "develop"          # delivery PRs target this branch
-release = "main"          # default branch; a merge here is a deploy
+release = "main"          # default branch; a merge here is a deploy. Trunk-based: release = base (no promotion
+                          # PR; the operator merges every delivery PR on GitHub, after the App approved it)
 merge = "merge"           # merge commit only; squash/rebase break the promotion train
 ci_runner = "self-hosted-${{ github.run_id }}"   # rule every changed workflow must follow (`runs-on:`)
 

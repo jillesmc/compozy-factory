@@ -110,7 +110,7 @@ def version(text):
 
 
 def providers(conf, role):
-    p = conf["roles"][role]["provider"]
+    p = conf["roles"].get(role, {}).get("provider", [])  # [roles.signals] is optional
     return p if isinstance(p, list) else [p]
 
 
@@ -168,7 +168,7 @@ def preflight_files(root, source, tty):
     elif not toml.is_file():
         fl.refuse(f"{toml} missing; pass --from <factory.toml> (e.g. factory.example.toml, edited)")
     try:
-        signals = tomllib.loads(writes.get(REL_TOML) or toml.read_text())["roles"]["signals"]["provider"]
+        signals = tomllib.loads(writes.get(REL_TOML) or toml.read_text())["roles"].get("signals", {}).get("provider", [])
     except (tomllib.TOMLDecodeError, KeyError, TypeError):
         signals = []  # load_factory_toml below names the problem
     if "newrelic" in signals and not (root / REL_NR).is_file():
@@ -212,12 +212,14 @@ def policy_blocks(data):
 
 
 def check_rules(where, entry, repo, base, release):
-    """The policy must give the repo factory.toml's delivery base and promotion pair (S6-5)."""
-    if entry["delivery_base"] != base or entry["promotion"] != {"head": base, "base": release}:
+    """The policy must give the repo factory.toml's delivery base and promotion pair (S6-5); trunk-based
+    (base == release) has no promotion."""
+    want = None if base == release else {"head": base, "base": release}
+    if entry["delivery_base"] != base or entry["promotion"] != want:
         promo = entry["promotion"] and f"{entry['promotion']['head']} -> {entry['promotion']['base']}"
         fl.refuse(f"{where} has delivery_base {entry['delivery_base']}, promotion {promo or 'none'} for {repo}; "
-                  f"factory.toml gives base {base}, promotion {base} -> {release}; edit the working copy by hand, "
-                  "then run bin/stage-policy")
+                  f"factory.toml gives base {base}, promotion {f'{base} -> {release}' if want else 'none (trunk-based)'}; "
+                  "edit the working copy by hand, then run bin/stage-policy")
 
 
 def preflight_policy(ws, conf, tty):
@@ -246,7 +248,7 @@ def preflight_policy(ws, conf, tty):
     if listed:
         new = current
     else:
-        approvers = fl.ask_approvers(repo) if tty else None
+        approvers = fl.ask_approvers(repo) if tty and base != release else None  # trunk-based: no promotion
         _, new = fl.plan_policy(repo, fl.policy_block(repo, base, release, approvers or ["operator"]))
         plan["data"] = new if tty else None
     repos = fl.parse_policy(new, working)
@@ -536,7 +538,12 @@ def main():
             return 1
     if writes:
         line("todo", f"review and merge PR #{number} outside the factory (protected paths)")
-    line("todo", "ruleset: 1 approval + dismiss stale approvals, no bypass actor")
+    if fl.trunk(conf):
+        line("todo", f"ruleset on {conf['roles']['code']['github']['base']} (trunk-based): the GitHub App's approval "
+                     "required + dismiss stale approvals, no bypass actor; the operator merges every PR (the merge "
+                     "is the deploy)")
+    else:
+        line("todo", "ruleset: 1 approval + dismiss stale approvals, no bypass actor")
     if GHAR in providers(conf, "review"):
         line("todo", f"App installation includes {repo}")
     if "github-deployments" in providers(conf, "deploy"):
