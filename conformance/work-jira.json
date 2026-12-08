@@ -1,14 +1,15 @@
 {
-  "adapter_digest": "sha256:7807317779d52c4a569c389380bfda7e512f1987eb707151c4213d821550baad",
+  "adapter_digest": "sha256:793ea3f8e2cc5da0ce9f4072ff8b2f949b65c6c46847b1ace80119e4f0113793",
   "environment": {
     "extensions": {},
-    "factory_commit": "12b5d6d880ccf2326fa0fb3b70749a737e8abdbf",
-    "provider_site": "acme.atlassian.net"
+    "factory_commit": "bc1450e05dfe095aac26042040df66a0cb5bd180",
+    "provider_site": "madeiramadeira.atlassian.net"
   },
   "operations": {
     "work.comment": "pass",
     "work.create": "pass",
     "work.fields_repair": "pass",
+    "work.get": "pass",
     "work.key_format": "pass",
     "work.state": "pass",
     "work.train_close": "pass",
@@ -17,6 +18,6 @@
   "outcome": "pass",
   "provider": "jira",
   "role": "work",
-  "timestamp": "2026-11-19T15:17:59Z",
+  "timestamp": "2026-12-08T22:00:12Z",
   "trace": "conformance/work-jira.trace.jsonl"
 }
