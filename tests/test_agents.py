@@ -14,7 +14,7 @@ IDENTITY = {  # _dx.md › Agent identities
     "factory-scribe": ("Factory Scribe", "Turns findings and reports into deduplicated code issues and, when the item is actionable, into the project's work item with the facts its tracker requires."),
     "factory-dispatcher": ("Factory Dispatcher", "Accepts issues released with `factory:deliver`, sizes them, dispatches implementation to an isolated worktree and hands the PR to the PR watcher."),
     "factory-pr-watcher": ("Factory PR Watcher", "Follows executor PRs until they are green and reviewed, returns failures and findings to the executor, and hands ready heads to the gatekeeper."),
-    "factory-gatekeeper": ("Factory Gatekeeper", "Revalidates ready PRs, merges them into the base branch, has the GitHub App open the promotion PR, merges it once the operator approves it on GitHub, and closes the work item after deploy."),
+    "factory-gatekeeper": ("Factory Gatekeeper", "Revalidates ready PRs, merges them into the base branch, has the GitHub App open the promotion PR, merges it once the operator approves it on GitHub, and closes the work item after deploy. Trunk-based, hands ready PRs to the operator, who merges them on GitHub."),
     "factory-auditor": ("Factory Auditor", "One window after deploy, checks in the project's observability whether a closed factory issue's problem is gone; records the evidence on the issue and its work item and reopens what came back."),
     "factory-reviewer": ("Factory Reviewer", "Reviews one factory PR head and posts the review through the GitHub App. Reads code only; never runs it."),
 }

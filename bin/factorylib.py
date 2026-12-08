@@ -22,6 +22,7 @@ AGENTS = ["factory-sentinel", "factory-scribe", "factory-dispatcher",
 ON_DEMAND = ["factory-reviewer"]  # started per task by another agent; bin/attach never creates an instance
 # Keys outside [roles.*] every attached project must define, in the order they are reported.
 REQUIRED = [("language", "posts"), ("authorization", "authors")]
+SIGNAL_AGENTS = ("factory-sentinel", "factory-auditor")  # need [roles.signals]; absent: not attached
 OLD_SECTIONS = ("repo", "review", "ci", "deploy", "newrelic", "jira")  # BR-7: the pre-roles grammar
 # BR-18: repository paths whose change needs the operator (reviewer major finding, setup preflight mark).
 PROTECTED_PATHS = ["REVIEW.md", ".compozy/factory/factory.toml", ".compozy/newrelic.toml", ".compozy/agents/**",
@@ -164,7 +165,7 @@ def bundled_adapters():
 def adapters(root, conf):
     """(role, provider) -> (adapter dir, frontmatter, custom: bool) for every configured provider."""
     bundled, found = bundled_adapters(), {}
-    for role in ROLES:
+    for role in configured_roles(conf):
         provider = conf["roles"][role]["provider"]
         for p in provider if isinstance(provider, list) else [provider]:
             custom = custom_configured(conf, role, p)
@@ -215,14 +216,32 @@ def _check_value(root, where, key, spec, value, overlay):
                        + next(n for n in group if n not in data))
 
 
+def configured_roles(conf):
+    """The roles factory.toml configures: every role but `signals`, which is optional (a project with nothing to
+    observe, e.g. documentation, has no sentinel and no auditor)."""
+    return [r for r in ROLES if r != "signals" or "signals" in conf.get("roles", {})]
+
+
+def has_signals(conf):
+    return "signals" in conf.get("roles", {})
+
+
+def trunk(conf):
+    """Trunk-based: the code provider's delivery base is also its release branch, so there is no promotion PR and
+    the merge of a delivery PR is the deploy (the operator merges it on GitHub)."""
+    code = conf.get("roles", {}).get("code", {})
+    sub = code.get(code.get("provider"), {}) if isinstance(code, dict) else {}
+    return isinstance(sub, dict) and bool(sub.get("base")) and sub.get("base") == sub.get("release")
+
+
 def _check_roles(root, conf, overlay):
     roles = conf.get("roles")
     if not isinstance(roles, dict):
-        refuse("factory.toml missing [roles.signals] provider")
+        refuse("factory.toml missing [roles.code] provider")
     unknown = sorted(set(roles) - set(ROLES))
     if unknown:
         refuse(f"unknown role [roles.{unknown[0]}]")
-    for role in ROLES:
+    for role in configured_roles(conf):
         section = roles.get(role)
         provider = section.get("provider") if isinstance(section, dict) else None
         if provider in (None, "", []):
@@ -241,7 +260,7 @@ def _check_roles(root, conf, overlay):
         elif "adapters" in section:
             refuse(f"[roles.{role}] takes adapter = \"<path>\", not adapters")
     found = adapters(root, conf)
-    for role in ROLES:
+    for role in configured_roles(conf):
         listed = {p for (r, p) in found if r == role}
         neutral = {"paths"} if role == "deploy" else set()  # provider-neutral role keys
         stray = sorted(set(roles[role]) - {"provider", "adapter", "adapters", *neutral, *listed})
@@ -270,6 +289,8 @@ def _check_roles(root, conf, overlay):
         if not (isinstance(needs, dict) and all(k in ROLES and isinstance(v, str) for k, v in needs.items())):
             refuse(f"adapter {role}/{provider} requires_roles must map roles ({', '.join(ROLES)}) to one provider")
         for other, want in needs.items():
+            if other not in roles:
+                refuse(f'[roles.{role}] {provider} requires [roles.{other}] provider "{want}" (got none)')
             got = roles[other]["provider"]
             if want not in (got if isinstance(got, list) else [got]):
                 refuse(f'[roles.{role}] {provider} requires [roles.{other}] provider "{want}" (got "{got}")')
@@ -302,6 +323,10 @@ def load_factory_toml(root, overlay=None):
     if posts not in POSTS:
         refuse(f'{path} [language] posts "{posts}" not supported by factory_intake.py ({", ".join(POSTS)})')
     _check_roles(root, conf, overlay)
+    if not has_signals(conf):
+        listed = [a for a in conf.get("team", {}).get("agents", []) if a in SIGNAL_AGENTS]
+        if listed:
+            refuse(f"{path} [team] agents lists {listed[0]}, which needs [roles.signals]")
     return path, conf
 
 
@@ -384,7 +409,10 @@ def boundary(agent, ws, instance):
 
 
 def team(conf):
-    return conf.get("team", {}).get("agents") or AGENTS
+    listed = conf.get("team", {}).get("agents")
+    if listed:
+        return listed
+    return AGENTS if has_signals(conf) else [a for a in AGENTS if a not in SIGNAL_AGENTS]
 
 
 # ---------------------------------------------------------------- project files as a reviewed PR
@@ -690,6 +718,9 @@ def activate_line(digest):
 
 
 def policy_block(repo, base, release, approvers):
+    """The github-app-review policy block of a repo. Trunk-based (base == release): no promotion, so no approvers."""
+    if base == release:
+        return f'[repos."{repo}"]\ndelivery_base = "{base}"\n'
     return (f'[repos."{repo}"]\ndelivery_base = "{base}"\npromotion = {{ head = "{base}", base = "{release}" }}\n'
             f"approvers = [{', '.join(json.dumps(a) for a in approvers)}]\n")
 
