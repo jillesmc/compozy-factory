@@ -93,3 +93,23 @@ def test_gatekeeper_trunk_mode_hands_over_and_never_merges():
     assert "Not in trunk-based mode: go to **Trunk-based**." in text
     assert "`refused: in trunk-based mode the operator merges on GitHub`" in text
     assert "handed #<pr> at <sha>" in text.split("## Grammar")[1]
+
+
+def without_deploy(text):
+    """factory.example.toml without the [roles.deploy] tables (the last role of the example)."""
+    return text[:text.index("[roles.deploy]")]
+
+
+def test_deploy_is_optional_and_resolves_no_deploy_adapter(workspace):
+    toml = workspace / ".compozy" / "factory" / "factory.toml"
+    toml.write_text(without_deploy(toml.read_text()))
+    _, conf = fl.load_factory_toml(workspace)
+    assert not fl.has_deploy(conf) and "deploy" not in fl.configured_roles(conf)
+    assert all(role != "deploy" for role, _ in fl.adapters(workspace, conf))
+    assert fl.team(conf) == fl.AGENTS  # the deploy role starts and stops no agent
+
+
+def test_gatekeeper_without_deploy_role_records_the_merge_as_the_delivery():
+    text = (REPO / "agents" / "factory-gatekeeper" / "AGENT.md").read_text()
+    assert "`[roles.deploy] provider`" not in text.split("## Adapters")[0]  # not a required key
+    assert "no deploy: no deploy role" in text

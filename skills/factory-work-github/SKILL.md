@@ -22,6 +22,11 @@ need no provider field.
 
 Return `#<n>` of the issue ref; create nothing.
 
+## work.get
+
+The work key is `#<n>`: `code.issue_get` (no comments) gives `title`, `body` and `url`; `state` as in
+`work.state` below.
+
 ## work.state
 
 `code.issue_get`: closed `completed` → `done`, closed `not_planned` → `canceled`, label

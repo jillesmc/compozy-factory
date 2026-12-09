@@ -54,6 +54,13 @@ reads it back again. The transitions require every field, so a create is complet
 repair leaves nothing empty. Return the key `{project}-<n>`; the caller retitles the issue with
 `work.key_format` and adds the body line `Jira: <key>`.
 
+## work.get
+
+`twg jira workitem get <KEY> --fields summary,description,status -o json --output-summary none`: `title` =
+summary, `body` = description as markdown, `state` mapped as in `work.state`, `url` =
+`https://{site}/browse/<KEY>`. A key outside project `{project}` is `not_found`: the factory adopts only
+items of its own project.
+
 ## work.state
 
 `twg jira workitem get <KEY> --fields status,<every id of [roles.work.jira.fields]> -o json --output-summary none`. Map the status

@@ -216,14 +216,21 @@ def _check_value(root, where, key, spec, value, overlay):
                        + next(n for n in group if n not in data))
 
 
+OPTIONAL_ROLES = ("signals", "deploy")  # absent signals: no sentinel, no auditor; absent deploy: the merge is the delivery
+
+
 def configured_roles(conf):
-    """The roles factory.toml configures: every role but `signals`, which is optional (a project with nothing to
-    observe, e.g. documentation, has no sentinel and no auditor)."""
-    return [r for r in ROLES if r != "signals" or "signals" in conf.get("roles", {})]
+    """The roles factory.toml configures: every required role, plus `signals` and `deploy` when present (a
+    documentation project has nothing to observe and no deploy to follow)."""
+    return [r for r in ROLES if r not in OPTIONAL_ROLES or r in conf.get("roles", {})]
 
 
 def has_signals(conf):
     return "signals" in conf.get("roles", {})
+
+
+def has_deploy(conf):
+    return "deploy" in conf.get("roles", {})
 
 
 def trunk(conf):
@@ -266,7 +273,7 @@ def _check_roles(root, conf, overlay):
         stray = sorted(set(roles[role]) - {"provider", "adapter", "adapters", *neutral, *listed})
         if stray:
             refuse(f"unknown key [roles.{role}] {stray[0]}")
-    problem = check_paths(roles["deploy"].get("paths"))  # the release pipeline's trigger sets; absent: always wait
+    problem = check_paths(roles.get("deploy", {}).get("paths"))  # the release pipeline's trigger sets; absent: always wait
     if problem:
         refuse(problem)
     for (role, provider), (_, meta, _) in found.items():

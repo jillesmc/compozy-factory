@@ -161,7 +161,7 @@ def test_s6_2_files_go_out_as_a_reviewed_pr_and_are_staged_in_the_checkout(fake,
     assert "preflight  open a PR from branch factory/setup into develop with these files" in out
     assert "branch     factory/setup from origin/develop, pushed" in out
     assert "pr         #241 opened into develop (protected paths: review it and merge it outside the factory)" in out
-    assert "todo       review and merge PR #241 outside the factory (protected paths)" in out
+    assert "todo       review PR #241 (protected paths): send `watch: #241 operator` to the factory-pr-watcher" in out
     files = (".compozy/factory/factory.toml", ".compozy/newrelic.toml", "REVIEW.md")
     for rel in files:  # the branch carries exactly the files written to the checkout
         assert git(env, "--git-dir", env["ORIGIN"], "show", f"factory/setup:{rel}") == (project / rel).read_text()

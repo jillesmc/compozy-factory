@@ -16,7 +16,7 @@ only from the App's approved policy, never from `factory.toml`. The reviewer is 
 before every review or re-review dispatch and dispatch nothing on `refused:`. A tool error's `Cause:`
 code is the operation error (`policy_unapproved`, `repo_not_allowed`, `pr_not_open`, …), except
 `github_unavailable` (GitHub unreachable, timed out or a 5xx, or a history too large to read
-completely), which every operation here (`review.context`, `review.submit`, `review.gate`) reports as
+completely), which every operation here (`review.context`, `review.submit`, `review.confirm`, `review.gate`) reports as
 the contract's `review_unavailable` (retryable).
 
 ## review.context
@@ -28,6 +28,13 @@ the contract's `review_unavailable` (retryable).
 `ext__github_app_review__submit_review` with `repo`, `number`, `head_sha`, `summary`, `findings`
 (empty list when none) and `"rereview": true` on pass 2. The tool derives the event from the
 severities; never choose it.
+
+## review.confirm
+
+`ext__github_app_review__confirm_review` with `{"repo": "{repo}", "number": <pr>, "head_sha": "<full sha>"}`
+(github-app-review ≥ 0.4.0). The App approves that head with an `operator-confirmed` marker, only when it
+already reviewed it (`not_reviewed_on_head` otherwise) and the head has not moved (`head_moved`). Call it
+only on a direct operator `confirm:` message (the caller checks the sender); never on an agent's request.
 
 ## review.gate
 

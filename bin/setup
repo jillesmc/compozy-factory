@@ -145,7 +145,8 @@ def with_deploy_paths(text, tty):
     """On a terminal, ask for [roles.deploy] paths when the factory.toml setup writes has none (none: absent); the
     sets are appended as [[roles.deploy.paths]] tables."""
     try:
-        if not tty or "paths" in tomllib.loads(text)["roles"]["deploy"]:
+        roles = tomllib.loads(text)["roles"]
+        if not tty or "deploy" not in roles or "paths" in roles["deploy"]:  # [roles.deploy] is optional
             return text
     except (tomllib.TOMLDecodeError, KeyError, TypeError):
         return text  # load_factory_toml names the problem
@@ -183,6 +184,9 @@ def preflight_files(root, source, tty):
             line("preflight", write_mark(rel))
         elif (root / rel).is_file():
             line("preflight", f"exists {rel}")
+    if not fl.has_deploy(conf):
+        line("preflight", "deploy none: no [roles.deploy], the merge into the release branch is the delivery")
+        return writes, conf
     sets = conf["roles"]["deploy"].get("paths")
     for text in fl.deploy_paths_lines(sets):
         line("preflight", f"deploy {text}" if sets else text)
@@ -537,7 +541,9 @@ def main():
             print(fl.cli_error(proc), file=sys.stderr)
             return 1
     if writes:
-        line("todo", f"review and merge PR #{number} outside the factory (protected paths)")
+        line("todo", f"review PR #{number} (protected paths): send `watch: #{number} operator` to the "
+                     f"factory-pr-watcher, then `confirm: #{number} <head>` to the factory-gatekeeper so the App "
+                     "approves it; merge it yourself")
     if fl.trunk(conf):
         line("todo", f"ruleset on {conf['roles']['code']['github']['base']} (trunk-based): the GitHub App's approval "
                      "required + dismiss stale approvals, no bypass actor; the operator merges every PR (the merge "

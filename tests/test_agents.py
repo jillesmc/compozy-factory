@@ -12,7 +12,7 @@ import factory_intake as fi  # noqa: E402
 IDENTITY = {  # _dx.md › Agent identities
     "factory-sentinel": ("Factory Sentinel", "Reads the project's observability signals (errors, error logs, incidents), classifies each one and proposes to the operator which ones deserve an issue. Never opens issues or writes code."),
     "factory-scribe": ("Factory Scribe", "Turns findings and reports into deduplicated code issues and, when the item is actionable, into the project's work item with the facts its tracker requires."),
-    "factory-dispatcher": ("Factory Dispatcher", "Accepts issues released with `factory:deliver`, sizes them, dispatches implementation to an isolated worktree and hands the PR to the PR watcher."),
+    "factory-dispatcher": ("Factory Dispatcher", "Accepts issues released with `factory:deliver` or adopted by the operator at any stage, sizes them, dispatches implementation to an isolated worktree and hands the PR to the PR watcher."),
     "factory-pr-watcher": ("Factory PR Watcher", "Follows executor PRs until they are green and reviewed, returns failures and findings to the executor, and hands ready heads to the gatekeeper."),
     "factory-gatekeeper": ("Factory Gatekeeper", "Revalidates ready PRs, merges them into the base branch, has the GitHub App open the promotion PR, merges it once the operator approves it on GitHub, and closes the work item after deploy. Trunk-based, hands ready PRs to the operator, who merges them on GitHub."),
     "factory-auditor": ("Factory Auditor", "One window after deploy, checks in the project's observability whether a closed factory issue's problem is gone; records the evidence on the issue and its work item and reopens what came back."),
@@ -95,6 +95,7 @@ def test_prompts_read_factory_toml_and_refuse_on_missing_keys():
     assert set(fl.POSTS) == set(fi.TEXT), "attach and factory_intake.py support the same post languages"
     reviewer = agent_text("factory-reviewer")  # its grammar has no refused:, the missing config is a failed: code
     assert ".compozy/factory/factory.toml" in reviewer and "failed: #<pr> factory_toml_missing" in reviewer
+    assert "read only `[language] posts` from that file in your worktree" in reviewer and "never approve" in reviewer
     assert "{code.repo}" in reviewer and "{language.posts}" in reviewer
 
 
@@ -159,7 +160,8 @@ def test_watcher_carries_one_contest_rereview_per_head():  # US-005, BR-3
         assert refusal in watcher, refusal
 
 
-GATEKEEPER_TOOLS = ["compozy__*", "ext__github_app_review__merge_gate", "ext__github_app_review__upsert_promotion"]
+GATEKEEPER_TOOLS = ["compozy__*", "ext__github_app_review__merge_gate", "ext__github_app_review__upsert_promotion",
+                    "ext__github_app_review__confirm_review"]
 
 
 def test_gatekeeper_tool_allowlist_and_submit_review_only_for_the_reviewer():  # Config Lifecycle: tools: grants writes
@@ -176,7 +178,8 @@ def test_gatekeeper_promotes_through_the_app_and_deploys_on_github_approval():  
     text = agent_text("factory-gatekeeper")
     assert "aprovado" not in text, "approval is the operator's GitHub review, never a message"
     assert fl.frontmatter_field(text, "accepts") == ["ready: #<pr> <head-sha>", "continue: #<pr> <merge-sha>",
-                                                     "no_deploy: #<promotion>"]
+                                                     "no_deploy: #<promotion>",
+                                                     "confirm: #<pr> <head-sha> (operator input only)"]
     assert "`code.promotion_upsert` with `key_pattern` = the `regex` of `work.key_format`" in text  # OQ-2
     assert "`ext__github_app_review__upsert_promotion` with `{\"repo\": \"{repo}\"}`, adding `\"key_pattern\"`" in skill_text(
         "factory-code-github")
@@ -389,3 +392,32 @@ def test_sentinel_keeps_proposals_inside_the_daemon_limits():
     assert "keep each body under 450" in text
     assert "at most 3 of them (`+<n>` for the rest)" in text
     assert 'The final\nmessage is only the JSON object `{"proposals": [...]}`' in text
+
+
+def test_dispatcher_adopts_work_at_any_stage_on_operator_input_only():  # factory-adopt US-001..US-005
+    dispatcher = agent_text("factory-dispatcher")
+    adopt = dispatcher[dispatcher.index("## Adopt"):dispatcher.index("## Dispatch")]
+    for form in ("**`adopt: #<issue>`**", "**`adopt: <work-key>`**", "**`branch <branch>`**",
+                 "**`adopt: pr #<pr> [#<issue>]`**", "**`adopt: merged #<pr>`**"):
+        assert form in adopt, form
+    assert "`refused: adopt is operator-only`" in adopt
+    assert "`refused: #<pr> author <login> is not in [authorization] authors`" in adopt
+    assert "send `link: <work-key>` to `agent: factory-scribe`" in adopt
+    assert "`env -u GH_TOKEN gh …`" in dispatcher  # executor PRs are opened by the operator's own login
+    assert "link: <work-key>" in fl.frontmatter_field(agent_text("factory-scribe"), "accepts")
+
+
+def test_protected_prs_are_approved_by_the_app_only_on_operator_confirmation():  # factory-adopt BR-3
+    gatekeeper = agent_text("factory-gatekeeper")
+    confirm = gatekeeper[gatekeeper.index("## Operator confirmation"):gatekeeper.index("## Merge into the base branch")]
+    assert "`refused: confirm only from the operator`" in confirm and "`review.confirm`" in confirm
+    assert "you still never merge a protected PR" in confirm
+    confirming = [n for n in fl.AGENTS + fl.ON_DEMAND
+                  if "ext__github_app_review__confirm_review" in (fl.frontmatter_field(agent_text(n), "tools") or [])]
+    assert confirming == ["factory-gatekeeper"]
+    watcher = agent_text("factory-pr-watcher")
+    assert "`refused: watch operator is operator-only`" in watcher
+    assert "always starts it fresh, even on the same head" in watcher
+    assert "an operator PR has no work item, so the title prefix, `Closes`/`Work`" in watcher
+    ready = watcher[watcher.index("6. **Ready.**"):watcher.index("7. **Merged.**")]
+    assert "is not a login of `{authorization.authors}`" in ready and "It was still reviewed (step 5)" in ready

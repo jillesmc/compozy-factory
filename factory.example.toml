@@ -89,7 +89,8 @@ provider = "github-app-review"
 [roles.review.github-app-review]
 # no keys: the reviewer is always the user-level factory-reviewer (not repository-configurable)
 
-[roles.deploy]
+[roles.deploy]                                # optional: omit it (and its subtables) when no pipeline
+                                              # reports a deploy; the merge into release is the delivery
 provider = "github-deployments"
 # Optional: the release pipeline's trigger sets, copied from its CodePipeline V2 `file_paths` blocks (one
 # [[roles.deploy.paths]] per block). A deploy is expected when any set has a changed file matching one of its
