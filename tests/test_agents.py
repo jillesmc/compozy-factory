@@ -417,6 +417,7 @@ def test_protected_prs_are_approved_by_the_app_only_on_operator_confirmation(): 
     assert confirming == ["factory-gatekeeper"]
     watcher = agent_text("factory-pr-watcher")
     assert "`refused: watch operator is operator-only`" in watcher
+    assert "always starts it fresh, even on the same head" in watcher
     assert "an operator PR has no work item, so the title prefix, `Closes`/`Work`" in watcher
     ready = watcher[watcher.index("6. **Ready.**"):watcher.index("7. **Merged.**")]
     assert "is not a login of `{authorization.authors}`" in ready and "It was still reviewed (step 5)" in ready
