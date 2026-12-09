@@ -95,6 +95,7 @@ def test_prompts_read_factory_toml_and_refuse_on_missing_keys():
     assert set(fl.POSTS) == set(fi.TEXT), "attach and factory_intake.py support the same post languages"
     reviewer = agent_text("factory-reviewer")  # its grammar has no refused:, the missing config is a failed: code
     assert ".compozy/factory/factory.toml" in reviewer and "failed: #<pr> factory_toml_missing" in reviewer
+    assert "read only `[language] posts` from that file in your worktree" in reviewer and "never approve" in reviewer
     assert "{code.repo}" in reviewer and "{language.posts}" in reviewer
 
 
